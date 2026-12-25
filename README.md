@@ -2,6 +2,10 @@
 
 # omada-routeros-bridge
 
+[![Tests](https://github.com/lukastrkan/omada-routeros-bridge/actions/workflows/tests.yml/badge.svg)](https://github.com/lukastrkan/omada-routeros-bridge/actions/workflows/tests.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+
 Bridge **MikroTik RouterOS 7** routers and access points into **TP-Link Omada SDN Controller 6.3** as virtual ECSP v2 devices — with live telemetry, unified topology, and optional opt-in VLAN & SSID provisioning.
 
 Built on top of the ECSP v2 protocol core from [`grad1e/open-omada-device-agent`](https://github.com/grad1e/open-omada-device-agent) (Apache 2.0, included as a git submodule in `vendor/open-omada-device-agent`), replacing OpenWrt adapters with zero-dependency **RouterOS 7 REST API** adapters.
