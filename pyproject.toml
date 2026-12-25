@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "omada-mikrotik"
+version = "0.2.0"
+description = "Bridge MikroTik RouterOS 7 routers and access points into TP-Link Omada SDN Controller 6.3 via ECSP v2"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+dependencies = [
+  "python-dotenv>=1.0,<2",
+  "psutil>=5.9,<8",
+]
+
+[project.urls]
+Homepage = "https://github.com/lukastrkan/omada-routeros-bridge"
+Repository = "https://github.com/lukastrkan/omada-routeros-bridge"
+
+[project.scripts]
+omada-mikrotik = "omada_mikrotik.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "vendor/open-omada-device-agent/src"]
+testpaths = ["tests"]

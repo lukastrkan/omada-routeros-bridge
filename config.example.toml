@@ -1,0 +1,148 @@
+# Příklad konfigurace omada-mikrotik (Omada Controller 6.3 + MikroTik RouterOS 7)
+# Zkopírujte jako config.toml a upravte IP adresy a přihlašovací údaje.
+
+state_dir = "./state"
+
+# Pokud chcete automaticky načíst všechna AP z CAPsMANu (bez ručního vypisování [[aps]]):
+auto_discover_caps = false
+
+[omada]
+# Unicast IP adresa Omada Controlleru 6.3 (např. oddělený testovací controller).
+# Nechte prázdné pro čistý LAN broadcast (jako reálný EAP).
+host = "192.168.10.50"
+discovery_port = 29810
+manage_port = 29814
+inform_interval = 30.0
+tls_verify = false
+# 203 = Česká republika, 840 = US
+customize_region = 203
+# Volitelně předvyplněné Site / Controller ID (jinak se získá při adopci)
+controller_id = ""
+site_id = ""
+device_username = "admin"
+device_password = "admin"
+
+# Hlavní router (RB5009UG+S+) — zdroj CAPsMAN telemetrie i DHCP leases + ARP.
+# Doporučení: vytvořte si na MikroTiku vyhrazeného uživatele s právem jen na read + rest-api.
+[capsman]
+host = "192.168.10.1"
+scheme = "http"        # pro produkci doporučeno přepnout na "https" po zapnutí www-ssl
+port = 80
+username = "omada-ro"
+password = "CHANGE_ME"
+tls_verify = false
+timeout = 5.0
+
+# Volitelně samostatný router pro DHCP/ARP (pokud je jiný než [capsman]).
+# Když chybí, použije se automaticky [capsman].
+# [dhcp_router]
+# host = "192.168.10.1"
+# scheme = "http"
+# username = "omada-ro"
+# password = "CHANGE_ME"
+
+# ---------------------------------------------------------------------------
+# Volitelně: Read-only virtuální Omada Gateway (ER7206 v2.0 -> např. RB5009)
+# ---------------------------------------------------------------------------
+# [gateway]
+# enabled = true
+# name = "RB5009UG"
+# # Hlavní MAC musí odpovídat LLDP chassis MAC routeru viděné Omada switchem
+# mac = "02:00:00:00:01:01"
+# lan_mac = "02:00:00:00:01:02"
+# device_ip = "192.168.10.1"
+# model = "ER7206"
+# model_version = "2.0"
+# hardware_version = "2.0"
+# firmware_version = "2.1.2"
+# # Automaticky vyloučí z klientské tabulky porty vedoucí do Omada switchů (/ip/neighbor)
+# exclude_omada_switch_ports = true
+# # Případně explicitní seznam RouterOS rozhraní k vyloučení:
+# exclude_ports = []
+#
+# # Volitelně opt-in automatické zakládání/úprava/mazání VLAN (> 1) z Omady na RB5009
+# # (spravuje jen objekty s prefixem "omada-", na VLAN 1 / WAN nikdy nesahá):
+# vlan_write_enabled = false
+# vlan_bridge = "bridge"
+# vlan_lan_interface_list = "LAN"
+# vlan_managed_prefix = "omada-"
+# # Volitelné samostatné přihlašovací údaje s právem write (jinak použije [capsman]):
+# # [gateway.write_routeros]
+# # host = "192.168.10.1"
+# # username = "omada-rw"
+# # password = "CHANGE_ME"
+#
+# # Volitelné přemapování portů ER7206 (1..6) na rozhraní RouterOS:
+# # [[gateway.ports]]
+# # port = 1
+# # name = "SFP WAN"
+# # ros_if = "sfp-sfpplus1"
+# # type = 2            # 0=WAN, 1=LAN, 2=WAN/LAN
+# # mode = 1            # 0=WAN, 1=LAN
+# # physical_type = 1   # 0=RJ45, 1=SFP
+
+# ---------------------------------------------------------------------------
+# Fáze 1: Read-only AP přes stávající CAPsMAN (bez zásahu do běžící Wi-Fi)
+# ---------------------------------------------------------------------------
+[[aps]]
+id = "ap-garage"
+name = "Garage"
+mode = "capsman_readonly"
+capsman_identity = "Garage"
+# Virtual MAC in Omada (leave empty to inherit base-mac from remote-cap,
+# or specify a unique locally-administered MAC, e.g. "02:00:00:00:02:01").
+mac = "02:00:00:00:02:01"
+# IP zobrazovaná v Omadě (např. reálná IP hAP ac^2 nebo IP alias na LXC hostu)
+device_ip = "192.168.10.25"
+# Volitelně IP alias na LXC hostu, ze kterého má tento virtuální EAP posílat pakety
+# (vhodné při více AP na jednom LXC: `ip addr add 192.168.10.201/23 dev eth0`)
+bind_ip = ""
+model = "EAP225"
+model_version = "5.0"
+hardware_version = "5.0"
+firmware_version = "5.3.2"
+
+# Volitelně přímý přístup na AP jen pro čtení jeho vlastního CPU/RAM/uptime:
+# [aps.routeros]
+# host = "192.168.10.25"
+# scheme = "http"
+# username = "omada-ro"
+# password = "CHANGE_ME"
+
+# ---------------------------------------------------------------------------
+# Fáze 1b (volitelně): Automatické SSID + VLAN přes stávající CAPsMAN
+# ---------------------------------------------------------------------------
+# [[aps]]
+# id = "ap-garage"
+# name = "Garage"
+# mode = "capsman_managed"
+# write_enabled = true
+# capsman_identity = "Garage"
+# bridge = "bridge"
+# managed_prefix = "omada-"
+# # Volitelné samostatné přihlašovací údaje na RB5009 s právem write:
+# # [aps.capsman_write_routeros]
+# # host = "192.168.10.1"
+# # username = "omada-rw"
+# # password = "CHANGE_ME"
+#
+# ---------------------------------------------------------------------------
+# Fáze 2 (až po ověření Fáze 1): Přímé řízení AP bez CAPsMANu (/interface/wireless)
+# ---------------------------------------------------------------------------
+# [[aps]]
+# id = "ap-garage-direct"
+# name = "Garage"
+# mode = "wireless_direct"
+# write_enabled = true
+# mac = "02:00:00:00:02:01"
+# device_ip = "192.168.10.25"
+# wlan_2g = "wlan1"
+# wlan_5g = "wlan2"
+# bridge = "bridge"
+# model = "EAP225"
+#
+# [aps.routeros]
+# host = "192.168.10.25"
+# scheme = "http"
+# username = "omada-rw"
+# password = "CHANGE_ME"

@@ -1,0 +1,3 @@
+[submodule "vendor/open-omada-device-agent"]
+	path = vendor/open-omada-device-agent
+	url = https://github.com/grad1e/open-omada-device-agent.git

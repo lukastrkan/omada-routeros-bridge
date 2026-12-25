@@ -1,0 +1,19 @@
+[Unit]
+Description=Omada 6.3 ECSP Proxy for MikroTik Access Points
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/omada-mikrotik
+ExecStart=/opt/omada-mikrotik/.venv/bin/omada-mikrotik run --config /etc/omada-mikrotik/config.toml
+Restart=on-failure
+RestartSec=5
+User=omada-mikrotik
+Group=omada-mikrotik
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/omada-mikrotik /tmp/open-omada-agent
+
+[Install]
+WantedBy=multi-user.target
